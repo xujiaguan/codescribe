@@ -8,9 +8,14 @@ from util import *
 
 def first_word_of_line_iter(f):
     for line in f.readlines():
-        words = line.strip().split()
+        words = line.lstrip(u"\ufeff").strip().split()
         if len(words) > 0:
             yield words[0]
+
+
+def get_first_words_of_file(path):
+    with open_text_read(path) as f:
+        return list(first_word_of_line_iter(f))
 
 
 def import_directory(dir_path, dir_parent_obj):
@@ -45,13 +50,14 @@ def import_directory_child(child, dir_path, dir_parent_obj):
             import_native(child, dir_path, dir_parent_obj, import_directory)
         if ext == ".st":
             # Have to check for keywords to determine if POU or DUT
-            with open(full_path, "r") as f:
-                for word in first_word_of_line_iter(f):
-                    if word == "TYPE":
-                        import_dut(child, dir_path, dir_parent_obj, import_directory)
+            for word in get_first_words_of_file(full_path):
+                if word == "TYPE":
+                    import_dut(child, dir_path, dir_parent_obj, import_directory)
+                    break
 
-                    if word in ["PROGRAM", "FUNCTION_BLOCK", "FUNCTION"]:
-                        import_pou_st(child, dir_path, dir_parent_obj, import_directory)
+                if word in ["PROGRAM", "FUNCTION_BLOCK", "FUNCTION"]:
+                    import_pou_st(child, dir_path, dir_parent_obj, import_directory)
+                    break
 
 
 def import_from_files(project):

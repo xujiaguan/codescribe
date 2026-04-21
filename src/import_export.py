@@ -10,18 +10,18 @@ IMPLEMENTATION_DELIMITER_INSERT = "\n" + IMPLEMENTATION_DELIMITER_SPLIT + "\n\n"
 
 
 def write_st(obj, f):
-    f.write(obj.textual_declaration.text)
+    f.write(to_unicode(obj.textual_declaration.text))
     f.write(IMPLEMENTATION_DELIMITER_INSERT)
-    f.write(obj.textual_implementation.text)
+    f.write(to_unicode(obj.textual_implementation.text))
 
 
 def write_st_decl_only(obj, f):
-    f.write(obj.textual_declaration.text)
+    f.write(to_unicode(obj.textual_declaration.text))
 
 
 def import_st(f, obj):
     f.seek(0)
-    content = str(f.read())
+    content = f.read()
     declaration, implementation = content.split(IMPLEMENTATION_DELIMITER_SPLIT)
     obj.textual_declaration.replace(declaration.strip() + "\n")
     obj.textual_implementation.replace(implementation.strip() + "\n")
@@ -29,7 +29,7 @@ def import_st(f, obj):
 
 def import_st_decl_only(f, obj):
     f.seek(0)
-    content = str(f.read())
+    content = f.read()
     obj.textual_declaration.replace(content.strip() + "\n")
 
 
@@ -94,7 +94,7 @@ def import_folder(child, dir_path, dir_parent_obj, import_dir_fn):
 
 def export_pou(child_obj, parent_obj, parent_folder_path, export_child_fn):
     if child_obj.has_textual_implementation:
-        with open(os.path.join(parent_folder_path, child_obj.get_name() + ".st"), "w") as f:
+        with open_text_write(os.path.join(parent_folder_path, child_obj.get_name() + ".st")) as f:
             write_st(child_obj, f)
     else:
         export_native(child_obj, parent_obj, parent_folder_path, export_child_fn)
@@ -106,7 +106,7 @@ def export_pou(child_obj, parent_obj, parent_folder_path, export_child_fn):
 def import_pou_st(child, dir_path, dir_parent_obj, import_dir_fn):
     filename, _ = os.path.splitext(child)
     pou_obj = dir_parent_obj.create_pou(filename)
-    with open(os.path.join(dir_path, child), "r") as f:
+    with open_text_read(os.path.join(dir_path, child)) as f:
         import_st(f, pou_obj)
 
 
@@ -116,7 +116,7 @@ def export_gvl(child_obj, parent_obj, parent_folder_path, export_child_fn):
     This is because we need to support EVL and NVL as well, using this function.
     """
     write_native(child_obj, os.path.join(parent_folder_path, child_obj.get_name() + ".gvl.xml"), recursive=False)
-    with open(os.path.join(parent_folder_path, child_obj.get_name() + ".gvl.st"), "w") as f:
+    with open_text_write(os.path.join(parent_folder_path, child_obj.get_name() + ".gvl.st")) as f:
         write_st_decl_only(child_obj, f)
 
 
@@ -143,7 +143,7 @@ def import_gvl(child, dir_path, dir_parent_obj, import_dir_fn):
     else:
         imported_obj = dir_parent_obj.create_gvl(name)
 
-    with open(os.path.join(dir_path, child), "r") as f:
+    with open_text_read(os.path.join(dir_path, child)) as f:
         import_st_decl_only(f, imported_obj)
 
 
@@ -160,22 +160,22 @@ def import_native(child, dir_path, dir_parent_obj, import_dir_fn):
 
 
 def export_dut(child_obj, parent_obj, parent_folder_path, export_child_fn):
-    with open(os.path.join(parent_folder_path, child_obj.get_name() + ".st"), "w") as f:
-        f.write(child_obj.textual_declaration.text)
+    with open_text_write(os.path.join(parent_folder_path, child_obj.get_name() + ".st")) as f:
+        f.write(to_unicode(child_obj.textual_declaration.text))
 
 
 def import_dut(child, dir_path, dir_parent_obj, import_dir_fn):
     filename, _ = os.path.splitext(child)
     dut_obj = dir_parent_obj.create_dut(filename)
-    with open(os.path.join(dir_path, child), "r") as f:
+    with open_text_read(os.path.join(dir_path, child)) as f:
         f.seek(0)
-        dut_obj.textual_declaration.replace(str(f.read()))
+        dut_obj.textual_declaration.replace(f.read())
 
 
 def export_method(child_obj, parent_obj, parent_folder_path, export_child_fn):
     if child_obj.has_textual_implementation:
-        with open(
-            os.path.join(parent_folder_path, parent_obj.get_name() + "." + child_obj.get_name() + ".st"), "w"
+        with open_text_write(
+            os.path.join(parent_folder_path, parent_obj.get_name() + "." + child_obj.get_name() + ".st")
         ) as f:
             write_st(child_obj, f)
     else:
@@ -197,7 +197,7 @@ def import_method_st(child, dir_path, dir_parent_obj, import_dir_fn):
     )
 
     method_obj = parent_obj.create_method(method_name)
-    with open(full_path, "r") as f:
+    with open_text_read(full_path) as f:
         import_st(f, method_obj)
 
 

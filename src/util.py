@@ -1,10 +1,36 @@
 # REMEMBER: this is python 2.7
+import io
 import os
 import sys
 
 import scriptengine  # type: ignore
 
 from object_type import get_object_type
+
+UTF8 = "utf-8"
+UTF8_SIG = "utf-8-sig"
+
+
+def to_unicode(value):
+    if isinstance(value, unicode):
+        return value
+
+    if isinstance(value, str):
+        for encoding in [UTF8, "mbcs"]:
+            try:
+                return value.decode(encoding)
+            except UnicodeDecodeError:
+                pass
+
+    return unicode(value)
+
+
+def open_text_read(path):
+    return io.open(path, "r", encoding=UTF8_SIG, newline=None)
+
+
+def open_text_write(path):
+    return io.open(path, "w", encoding=UTF8, newline=u"\n")
 
 
 def print_python_version():

@@ -74,19 +74,34 @@ def find_repo_config_json(repo_path: Path) -> Path:
 def find_codesys_install_paths() -> list[Path]:
     program_files = Path("C:/Program Files")
     program_files_x86 = Path("C:/Program Files (x86)")
+    drive_d = Path("D:/")
 
     found_paths = []
 
-    for prg_files_path in [program_files, program_files_x86]:
+    for prg_files_path in [program_files, program_files_x86, drive_d]:
+        if not prg_files_path.exists():
+            continue
+
         for child in prg_files_path.iterdir():
-            if child.is_dir() and "CODESYS" in child.name:
+            if not child.is_dir():
+                continue
+
+            child_name = child.name.lower()
+            has_codesys_subdir = (child / "CODESYS").is_dir()
+            is_codesys_dir = child_name == "codesys" and (child / "Common").is_dir()
+
+            if "codesys" in child_name and (has_codesys_subdir or is_codesys_dir):
                 found_paths.append(child)
 
     return found_paths
 
 
 def get_or_create_script_path(codesys_install_path: Path) -> Path:
-    codesys_path = codesys_install_path / "CODESYS"
+    if codesys_install_path.name.lower() == "codesys":
+        codesys_path = codesys_install_path
+    else:
+        codesys_path = codesys_install_path / "CODESYS"
+
     if not codesys_path.exists() or not codesys_path.is_dir():
         print_fail(f"ERROR: expected directory to exist: {codesys_path}")
         exit(0)

@@ -3,12 +3,24 @@ from object_type import ObjectType, get_object_type
 from util import *
 
 
+def is_library_project(project):
+    """Return True when the primary CODESYS project is a source library."""
+    _, extension = os.path.splitext(project.path)
+    return extension.lower() == ".library"
+
+
 def get_src_folder(project):
     working_dir = os.path.dirname(project.path)
     project_name, project_extension = os.path.splitext(os.path.basename(project.path))
     src_folder = os.path.join(working_dir, project_name)
 
     return src_folder
+
+
+def get_library_entrypoints(project):
+    """Yield objects from the POU pool at the root of a library project."""
+    for child in project.get_children():
+        yield child
 
 
 def get_device_entrypoints(project):

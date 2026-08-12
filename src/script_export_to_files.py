@@ -7,7 +7,14 @@ import shutil
 import scriptengine  # type: ignore
 
 from communication_import_export import export_communication
-from entrypoint import find_application, find_communication, get_device_entrypoints, get_src_folder
+from entrypoint import (
+    find_application,
+    find_communication,
+    get_device_entrypoints,
+    get_library_entrypoints,
+    get_src_folder,
+    is_library_project,
+)
 from import_export import OBJECT_TYPE_TO_EXPORT_FUNCTION
 from object_type import get_object_type
 from util import *
@@ -31,19 +38,26 @@ try:
         shutil.rmtree(src_folder)
     os.mkdir(src_folder)
 
-    for device_obj in get_device_entrypoints(scriptengine.projects.primary):
-        device_folder = os.path.join(src_folder, device_obj.get_name())
-        os.mkdir(device_folder)
+    project = scriptengine.projects.primary
+    if is_library_project(project):
+        # A library has no Device/Application layer. Its exportable POUs,
+        # DUTs, GVLs and folders live directly in the project's POU pool.
+        for child_obj in get_library_entrypoints(project):
+            export_child(child_obj, project, src_folder)
+    else:
+        for device_obj in get_device_entrypoints(project):
+            device_folder = os.path.join(src_folder, device_obj.get_name())
+            os.mkdir(device_folder)
 
-        application = find_application(device_obj)
-        application_folder = os.path.join(device_folder, "application")
-        os.mkdir(application_folder)
+            application = find_application(device_obj)
+            application_folder = os.path.join(device_folder, "application")
+            os.mkdir(application_folder)
 
-        for child_obj in application.get_children():
-            export_child(child_obj, application, application_folder)
+            for child_obj in application.get_children():
+                export_child(child_obj, application, application_folder)
 
-        communication = find_communication(device_obj)
-        export_communication(communication, device_folder)
+            communication = find_communication(device_obj)
+            export_communication(communication, device_folder)
 except Exception as e:
     print(e)
     raise e

@@ -1,6 +1,7 @@
 # REMEMBER: this is python 2.7
 import os
 import re
+import time
 
 from object_type import ObjectType, get_object_type
 from util import *
@@ -33,11 +34,39 @@ def import_st_decl_only(f, obj):
     obj.textual_declaration.replace(content.strip() + "\n")
 
 
+def _open_native_for_update(path):
+    # IronPython reports Windows sharing violations as errno 32/33;
+    # CPython exposes them as winerror 32/33 instead.
+    attempts = 6
+    for attempt in range(attempts):
+        try:
+            return open(path, "r+")
+        except (IOError, OSError) as e:
+            error_code = getattr(e, "winerror", None)
+            if error_code is None:
+                error_code = getattr(e, "errno", None)
+            if error_code not in (32, 33):
+                raise
+            if attempt == attempts - 1:
+                # Timestamp normalization only reduces source-control noise.
+                # The native export has succeeded; keep it and let the caller
+                # finish exporting the declaration even if the lock persists.
+                print("Warning: native XML is still locked; keeping original timestamps: " + path)
+                return None
+            if attempt == 0:
+                print("Waiting for native XML file lock to be released: " + path)
+            time.sleep(0.1 * (2 ** attempt))
+
+
 def write_native(obj, path, recursive=False):
     obj.export_native(path, recursive=recursive)
 
+    native_file = _open_native_for_update(path)
+    if native_file is None:
+        return
+
     # using regex instead of an xml parser because it is much quicker (sorry)
-    with open(path, "r+") as f:
+    with native_file as f:
         lines = f.read()
 
         # XXX: Warning! Overwriting Id's broke visualisations

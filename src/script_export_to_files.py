@@ -3,6 +3,8 @@ from __future__ import print_function
 
 import os
 import shutil
+import sys
+import traceback
 
 import scriptengine  # type: ignore
 
@@ -35,6 +37,7 @@ try:
     print("Writing to: " + src_folder)
 
     if os.path.exists(src_folder):
+        print("Removing previous export folder: " + src_folder)
         shutil.rmtree(src_folder)
     os.mkdir(src_folder)
 
@@ -58,8 +61,8 @@ try:
 
             communication = find_communication(device_obj)
             export_communication(communication, device_folder)
-except Exception as e:
-    print(e)
-    raise e
+except Exception:
+    traceback.print_exc(file=sys.stdout)
+    raise
 
 print("Done!")
